@@ -371,12 +371,19 @@ export function MomoGuessrPage({
               stopAudio();
               setMode('hub');
             }}
-            className="text-left cursor-pointer"
+            className="text-left cursor-pointer flex items-center gap-3"
           >
-            <div className="font-[var(--font-pixel)] text-xl text-[#ee4266] tracking-wider">
-              MomoGuessr
+            <img
+              src="./images/couple/arcade-avatar.webp"
+              alt="Momo & you arcade avatar"
+              className="w-12 h-12 rounded-full object-cover border-2 border-[#ee4266] shadow-[0_0_16px_rgba(238,66,102,0.45)] shrink-0"
+            />
+            <div>
+              <div className="font-[var(--font-pixel)] text-lg text-[#ee4266] tracking-wider leading-tight">
+                MomoGuessr
+              </div>
+              <div className="text-[11px] text-zinc-400">Real screenshots &amp; portraits</div>
             </div>
-            <div className="text-[11px] text-zinc-400">Real anime screenshots & portraits</div>
           </button>
 
           <select

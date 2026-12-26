@@ -376,8 +376,17 @@ export function MuzztunePage({
             })}
           </div>
 
-          <h1 className="font-[var(--font-outfit)] text-2xl font-extrabold">Muzztune</h1>
-          <p className="text-sm text-zinc-600 mt-1">a music crossword — inspired by Crosstune</p>
+          <div className="flex items-center justify-center gap-3 mt-1">
+            <img
+              src="./images/couple/vinyl-art.webp"
+              alt="Muzztune city-pop cover art"
+              className="w-12 h-12 rounded-xl object-cover shadow-md border border-zinc-300"
+            />
+            <div className="text-left">
+              <h1 className="font-[var(--font-outfit)] text-2xl font-extrabold leading-tight">Muzztune</h1>
+              <p className="text-xs text-zinc-600">a music crossword — inspired by Crosstune</p>
+            </div>
+          </div>
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {MUZZTUNE_BOARDS.map((b, idx) => (
@@ -553,27 +562,35 @@ export function MuzztunePage({
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-6 pb-28 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Grid + Spinning Vinyl behind */}
         <div className="lg:col-span-7 flex items-center justify-center relative py-6">
-          {/* Spinning Vinyl Record SVG */}
+          {/* Spinning Vinyl Record SVG with couple city-pop center art */}
           <div
             className={`pointer-events-none absolute w-[260px] h-[260px] sm:w-[340px] sm:h-[340px] rounded-full vinyl-spin ${
               isPlaying ? '' : 'vinyl-paused'
             }`}
-            style={{ opacity: 0.92 }}
+            style={{ opacity: 0.94 }}
           >
             <svg viewBox="0 0 200 200" className="w-full h-full drop-shadow-2xl">
+              <defs>
+                <clipPath id="vinyl-center-clip">
+                  <circle cx="100" cy="100" r="39" />
+                </clipPath>
+              </defs>
               <circle cx="100" cy="100" r="98" fill={board.vinylColor} />
               <circle cx="100" cy="100" r="94" fill="none" stroke="rgba(255,255,255,0.16)" strokeWidth="1" />
               <circle cx="100" cy="100" r="82" fill="none" stroke="rgba(0,0,0,0.22)" strokeWidth="1.5" />
               <circle cx="100" cy="100" r="68" fill="none" stroke="rgba(0,0,0,0.18)" strokeWidth="1.5" />
               <circle cx="100" cy="100" r="54" fill="none" stroke="rgba(0,0,0,0.16)" strokeWidth="1" />
-              <circle cx="100" cy="100" r="38" fill="#18181b" stroke="#fff" strokeWidth="1.5" />
-              <text x="100" y="90" textAnchor="middle" fill="#fff" fontSize="6" fontWeight="700" letterSpacing="1">
-                MUZZTUNE
-              </text>
-              <text x="100" y="114" textAnchor="middle" fill="#fda4af" fontSize="5" fontWeight="600" letterSpacing="0.8">
-                {board.vinylLabel}
-              </text>
-              <circle cx="100" cy="100" r="5" fill="#e4e4e7" />
+              <circle cx="100" cy="100" r="41" fill="#18181b" stroke="#fff" strokeWidth="2" />
+              <image
+                href="./images/couple/vinyl-art.webp"
+                x="61"
+                y="61"
+                width="78"
+                height="78"
+                preserveAspectRatio="xMidYMid slice"
+                clipPath="url(#vinyl-center-clip)"
+              />
+              <circle cx="100" cy="100" r="6" fill="#e4e4e7" stroke="#18181b" strokeWidth="1.5" />
             </svg>
           </div>
 

@@ -229,3 +229,6 @@ body[data-phase="done"] .mascot{z-index:15}
   #reroll-btn:before{content:'↻';font-size:21px;line-height:1}
 }
 @media(max-width:380px){#submit-btn{width:72px;min-width:72px;padding:0}}
+
+#mascot[data-buddy=couple] img{width:76px;height:76px;border-radius:50%;filter:drop-shadow(0 0 14px rgba(77,227,255,0.65));}
+.buddy-list button[data-buddy=couple] img{border-radius:50%;width:56px;height:56px;}

@@ -240,12 +240,43 @@ export function HubPage({ save, updateSave, setSave }: HubPageProps) {
           </div>
         </header>
 
+        {/* Couple Hero Banner */}
+        <section className="mt-6 relative rounded-2xl overflow-hidden border border-white/15 shadow-2xl aspect-[21/9] sm:aspect-[24/8] bg-[#1e1d23]">
+          <img
+            src="./images/couple/hub-banner.webp"
+            alt="Momo and you enjoying ramen together"
+            className="w-full h-full object-cover object-[center_38%] block"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#141318]/90 via-[#141318]/25 to-transparent" />
+          <div className="absolute bottom-3.5 left-4 right-4 sm:bottom-5 sm:left-6 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <div className="text-[11px] font-mono uppercase tracking-widest text-pink-300">
+                Ramen · Anime · Music · Deep Cuts
+              </div>
+              <div className="font-[var(--font-outfit)] text-lg sm:text-2xl font-extrabold text-white drop-shadow">
+                Momo &amp; You · Daily Arcade
+              </div>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-black/50 backdrop-blur-sm border border-white/15 text-[11px] font-mono text-pink-100">
+              {completedCount === 4 ? 'All 4 cleared!' : `${4 - completedCount} left today`}
+            </span>
+          </div>
+        </section>
+
         {/* Main grid: 2x2 showcase cards + Favorites sidebar panel */}
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* 2x2 Game Showcase Cards */}
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-5">
             {games.map((g) => {
               const isLightCard = g.id === 'momorbs' || g.id === 'muzztune';
+              const thumbSrc =
+                g.id === 'momorbs'
+                  ? './images/couple/momorbs-chibi.webp'
+                  : g.id === 'muzztune'
+                    ? './images/couple/vinyl-art.webp'
+                    : g.id === 'makayllion'
+                      ? './images/couple/pixel-diver.webp'
+                      : './images/couple/arcade-avatar.webp';
               return (
                 <button
                   key={g.id}
@@ -256,13 +287,15 @@ export function HubPage({ save, updateSave, setSave }: HubPageProps) {
                   {/* Card top bar */}
                   <div className="p-5 flex-1 flex flex-col">
                     <div className="flex items-start justify-between gap-3">
-                      <div
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center shadow-sm ${
-                          isLightCard ? 'bg-white border border-black/10' : 'bg-white/10 border border-white/10'
+                      <img
+                        src={thumbSrc}
+                        alt={`${g.name} couple emblem`}
+                        className={`w-14 h-14 rounded-2xl object-cover shadow-md transition-transform group-hover:scale-105 ${
+                          isLightCard
+                            ? 'bg-white border border-black/10'
+                            : 'bg-zinc-900 border border-white/15'
                         }`}
-                      >
-                        {g.icon}
-                      </div>
+                      />
                       <div className="flex items-center gap-1.5">
                         {g.done && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500 text-[11px] font-bold">
@@ -333,7 +366,11 @@ export function HubPage({ save, updateSave, setSave }: HubPageProps) {
             <div className="rounded-xl overflow-hidden border border-white/15 bg-[#1e1d23] shadow-2xl">
               <div className="px-4 py-3 bg-[#7c1d52] flex items-center justify-between">
                 <div className="flex items-center gap-2 font-bold text-sm text-white">
-                  <Heart className="w-4 h-4 fill-white text-white" />
+                  <img
+                    src="./images/couple/arcade-avatar.webp"
+                    alt=""
+                    className="w-5 h-5 rounded-full object-cover border border-white/50"
+                  />
                   <span>Favorites</span>
                 </div>
                 <span className="text-xs text-pink-100/90 font-mono">
