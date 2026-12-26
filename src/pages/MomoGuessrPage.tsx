@@ -13,13 +13,11 @@ import {
   Table2,
   Trophy,
   Users,
-  X,
 } from 'lucide-react';
 import {
   getMediaById,
   MEDIA_DB,
   MOMOGUESSR_PACKS,
-  type MediaEntry,
 } from '../data/momoguessrData';
 import { CharacterPortraitCard, MediaSceneCard } from '../components/MediaArt';
 import { getDayIndex } from '../data/profile';
@@ -45,6 +43,12 @@ function emptyPackSave(): MomoGuessrPackSave {
   };
 }
 
+function allCharacterNames(): string[] {
+  const set = new Set<string>();
+  MEDIA_DB.forEach((m) => m.characters.forEach((c) => set.add(c.name)));
+  return Array.from(set).sort();
+}
+
 function MediaAutocomplete({
   value,
   onChange,
@@ -61,8 +65,8 @@ function MediaAutocomplete({
   const [open, setOpen] = useState(false);
   const filtered = useMemo(() => {
     const q = normalizeText(value);
-    if (!q) return items.slice(0, 7);
-    return items.filter((i) => normalizeText(i).includes(q)).slice(0, 7);
+    if (!q) return items.slice(0, 8);
+    return items.filter((i) => normalizeText(i).includes(q)).slice(0, 8);
   }, [value, items]);
 
   return (
@@ -114,7 +118,7 @@ export function MomoGuessrPage({
 
   // Visual Clues state
   const [visRound, setVisRound] = useState(0);
-  const [visUnlocked, setVisUnlocked] = useState(0); // 0..3
+  const [visUnlocked, setVisUnlocked] = useState(0);
   const [visActiveTab, setVisActiveTab] = useState(0);
   const [visGuess, setVisGuess] = useState('');
   const [visResolved, setVisResolved] = useState<{ correct: boolean; score: number; guess: string } | null>(null);
@@ -130,20 +134,23 @@ export function MomoGuessrPage({
   const [opRound, setOpRound] = useState(0);
   const [opHintUnlocked, setOpHintUnlocked] = useState(false);
   const [opGuess, setOpGuess] = useState('');
-  const [opResolved, setOpResolved] = useState<{ correct: boolean; score: number } | null>(null);
+  const [opResolved, setOpResolved] = useState<{ correct: boolean; score: number; guess: string } | null>(null);
   const [opRunning, setOpRunning] = useState<{ id: string; score: number; guess: string; correct: boolean; unlockedHint: boolean }[]>([]);
   const [opPlaying, setOpPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Momodle state
   const [momodleUnlimited, setMomodleUnlimited] = useState(false);
-  const [unlimitedTargetId, setUnlimitedTargetId] = useState(MEDIA_DB[Math.floor(Math.random() * MEDIA_DB.length)].id);
+  const [unlimitedTargetId, setUnlimitedTargetId] = useState(
+    () => MEDIA_DB[Math.floor(Math.random() * MEDIA_DB.length)].id
+  );
   const [momodleGuessText, setMomodleGuessText] = useState('');
   const [unlimitedGuesses, setUnlimitedGuesses] = useState<string[]>([]);
   const [showSummary, setShowSummary] = useState(true);
 
   const pack = MOMOGUESSR_PACKS[packIdx];
   const packSave = save.momoguessr[pack.id] || emptyPackSave();
+  const charList = useMemo(() => allCharacterNames(), []);
 
   const totalScore =
     (packSave.visualScore || 0) +
@@ -217,12 +224,14 @@ export function MomoGuessrPage({
   const visMaxPts = Math.max(2500, 10000 - visUnlocked * 2500);
   const submitVisualGuess = () => {
     if (!visGuess.trim() || visResolved) return;
-    const norm = normalizeText(visGuess);
+    const raw = visGuess.trim();
+    const norm = normalizeText(raw);
     const ok = [visEntry.title, ...(visEntry.altTitles || [])].some((t) => normalizeText(t) === norm);
     const score = ok ? visMaxPts : 0;
     playSfx(ok ? 'correct' : 'wrong', save.settings.soundEnabled);
-    setVisResolved({ correct: ok, score, guess: visGuess });
-    setVisRunning((prev) => [...prev, { id: visEntry.id, score, guess: visGuess, correct: ok, cluesUsed: visUnlocked }]);
+    setVisResolved({ correct: ok, score, guess: raw });
+    setVisGuess('');
+    setVisRunning((prev) => [...prev, { id: visEntry.id, score, guess: raw, correct: ok, cluesUsed: visUnlocked }]);
   };
 
   // --- Opening player ---
@@ -245,7 +254,7 @@ export function MomoGuessrPage({
         setOpPlaying(true);
         return;
       } catch {
-        // fallback
+        // fallback below
       }
     }
     playSynthPreview(opEntry.opTitle, 0.4);
@@ -255,12 +264,14 @@ export function MomoGuessrPage({
 
   const submitOpeningGuess = () => {
     if (!opGuess.trim() || opResolved) return;
-    const norm = normalizeText(opGuess);
+    const raw = opGuess.trim();
+    const norm = normalizeText(raw);
     const ok = [opEntry.title, ...(opEntry.altTitles || [])].some((t) => normalizeText(t) === norm);
     const score = ok ? (opHintUnlocked ? 2500 : 5000) : 0;
     playSfx(ok ? 'correct' : 'wrong', save.settings.soundEnabled);
-    setOpResolved({ correct: ok, score });
-    setOpRunning((prev) => [...prev, { id: opEntry.id, score, guess: opGuess, correct: ok, unlockedHint: opHintUnlocked }]);
+    setOpResolved({ correct: ok, score, guess: raw });
+    setOpGuess('');
+    setOpRunning((prev) => [...prev, { id: opEntry.id, score, guess: raw, correct: ok, unlockedHint: opHintUnlocked }]);
   };
 
   // --- Momodle logic ---
@@ -273,17 +284,26 @@ export function MomoGuessrPage({
 
   const submitMomodle = () => {
     const q = normalizeText(momodleGuessText);
+    setMomodleGuessText('');
+    if (!q || momodleWon || momodleLost) return;
     const found = MEDIA_DB.find(
       (m) => normalizeText(m.title) === q || (m.altTitles || []).some((a) => normalizeText(a) === q)
     );
-    if (!found || currentGuesses.includes(found.id) || momodleWon || momodleLost) return;
+    if (!found || currentGuesses.includes(found.id)) {
+      playSfx('wrong', save.settings.soundEnabled);
+      return;
+    }
     const won = found.id === targetEntry.id;
     playSfx(won ? 'correct' : 'pop', save.settings.soundEnabled);
     if (momodleUnlimited) {
       setUnlimitedGuesses((g) => [found.id, ...g]);
     } else {
       const nextGuesses = [found.id, ...packSave.momodleGuesses];
-      const score = won ? Math.max(1000, 10000 - Math.max(0, nextGuesses.length - 3) * 500) : nextGuesses.length >= 12 ? 0 : null;
+      const score = won
+        ? Math.max(1000, 10000 - Math.max(0, nextGuesses.length - 3) * 500)
+        : nextGuesses.length >= 12
+          ? 0
+          : null;
       updatePack((cur) => ({
         ...cur,
         momodleGuesses: nextGuesses,
@@ -292,7 +312,6 @@ export function MomoGuessrPage({
         momodleScore: score !== null ? score : cur.momodleScore,
       }));
     }
-    setMomodleGuessText('');
   };
 
   // Summary constraints for Momodle
@@ -306,7 +325,6 @@ export function MomoGuessrPage({
 
   return (
     <div className="min-h-screen bg-[#121212] text-zinc-100 relative overflow-x-hidden">
-      {/* Optional Snow toggle */}
       {save.settings.snowEnabled && (
         <div className="pointer-events-none fixed inset-0 z-40 overflow-hidden">
           {Array.from({ length: 18 }).map((_, i) => (
@@ -358,10 +376,9 @@ export function MomoGuessrPage({
             <div className="font-[var(--font-pixel)] text-xl text-[#ee4266] tracking-wider">
               MomoGuessr
             </div>
-            <div className="text-[11px] text-zinc-400">Daily anime, shows & movies</div>
+            <div className="text-[11px] text-zinc-400">Real anime screenshots & portraits</div>
           </button>
 
-          {/* Pack switcher */}
           <select
             value={packIdx}
             onChange={(e) => {
@@ -375,13 +392,12 @@ export function MomoGuessrPage({
             ))}
           </select>
 
-          {/* Mode Quick Nav */}
           <nav className="grid grid-cols-2 lg:grid-cols-1 gap-1.5 text-xs">
             {[
-              { id: 'visual', label: 'Visual Clues', score: packSave.visualScore, max: 30000 },
-              { id: 'characters', label: 'Characters', score: packSave.charactersScore, max: 30000 },
-              { id: 'opening', label: 'Opening Audio', score: packSave.openingScore, max: 15000 },
-              { id: 'momodle', label: 'Momodle', score: packSave.momodleScore, max: 10000 },
+              { id: 'visual', label: 'Screenshots', score: packSave.visualScore },
+              { id: 'characters', label: 'Characters', score: packSave.charactersScore },
+              { id: 'opening', label: 'Opening Audio', score: packSave.openingScore },
+              { id: 'momodle', label: 'Momodle', score: packSave.momodleScore },
             ].map((m) => (
               <button
                 key={m.id}
@@ -403,7 +419,6 @@ export function MomoGuessrPage({
             ))}
           </nav>
 
-          {/* Total score box */}
           <div className="mt-auto p-3.5 rounded-xl bg-[#121212] border border-white/10">
             <div className="text-[10px] uppercase tracking-wider text-zinc-400">Today score</div>
             <div className="font-mono text-lg font-bold text-white">
@@ -426,15 +441,15 @@ export function MomoGuessrPage({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <div className="lg:col-span-8 space-y-4">
                 <h2 className="font-[var(--font-pixel)] text-xl sm:text-2xl text-white tracking-wider">
-                  GUESS THE MEDIA
+                  GUESS THE ANIME
                 </h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {[
                     {
                       id: 'visual',
-                      title: '... with visual clues',
-                      desc: '3 rounds · scene motifs, quotes & title mask',
+                      title: '... with a screenshot',
+                      desc: '3 rounds · real episode stills & unlockable title mask',
                       icon: <ImageIcon className="w-5 h-5 text-[#ee4266]" />,
                       score: packSave.visualScore,
                       span: 'sm:col-span-2',
@@ -442,7 +457,7 @@ export function MomoGuessrPage({
                     {
                       id: 'characters',
                       title: '... characters',
-                      desc: '3 rounds · 4 portraits (name + series)',
+                      desc: '3 rounds · 4 real character portraits (name + anime)',
                       icon: <Users className="w-5 h-5 text-[#8d86c9]" />,
                       score: packSave.charactersScore,
                       span: 'sm:col-span-2',
@@ -450,7 +465,7 @@ export function MomoGuessrPage({
                     {
                       id: 'opening',
                       title: '... with opening',
-                      desc: '3 audio clips · unlock hint',
+                      desc: '3 audio clips · unlock still hint',
                       icon: <Headphones className="w-5 h-5 text-[#4ca16c]" />,
                       score: packSave.openingScore,
                       span: '',
@@ -497,35 +512,33 @@ export function MomoGuessrPage({
                     className="sm:col-span-2 text-left p-4 rounded-xl bg-gradient-to-r from-[#212126] to-[#2e1722] border border-[#ee4266]/30 hover:border-[#ee4266] transition cursor-pointer flex items-center justify-between"
                   >
                     <div>
-                      <div className="font-bold text-sm text-white">Unlimited Momodle (Hard Mode)</div>
-                      <div className="text-xs text-zinc-400">Play endless random targets from the 32-title DB</div>
+                      <div className="font-bold text-sm text-white">Unlimited Momodle</div>
+                      <div className="text-xs text-zinc-400">Random targets from your 10 watched anime</div>
                     </div>
                     <Sparkles className="w-5 h-5 text-[#ee4266]" />
                   </button>
                 </div>
               </div>
 
-              {/* Right Streak Leaderboard card */}
+              {/* Right Watchlist Card */}
               <div className="lg:col-span-4 space-y-3">
                 <h2 className="font-[var(--font-pixel)] text-lg text-white tracking-wider">
-                  SQUAD BOARD
+                  OUR WATCHLIST
                 </h2>
-                <div className="rounded-xl overflow-hidden border border-white/10 bg-[#1a1a1d]">
-                  {[
-                    { rank: 1, name: 'Momo', score: `${totalScore.toLocaleString()} pts`, bg: 'linear-gradient(90deg, #ee4266, #c12a4e)' },
-                    { rank: 2, name: 'You', score: `${packSave.momodleGuesses.length} tries`, bg: 'linear-gradient(90deg, #9d174d, #701a75)' },
-                    { rank: 3, name: 'Total DB', score: `${MEDIA_DB.length} titles`, bg: '#212126' },
-                  ].map((r) => (
-                    <div
-                      key={r.rank}
-                      className="px-4 py-3 flex items-center justify-between text-xs font-bold"
-                      style={{ background: r.bg }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono opacity-80">{r.rank}</span>
-                        <span>{r.name}</span>
+                <div className="rounded-xl overflow-hidden border border-white/10 bg-[#1a1a1d] divide-y divide-white/5">
+                  {MEDIA_DB.map((m, idx) => (
+                    <div key={m.id} className="px-3.5 py-2 flex items-center gap-2.5 text-xs">
+                      <img
+                        src={m.coverImage}
+                        referrerPolicy="no-referrer"
+                        alt=""
+                        className="w-7 h-9 rounded object-cover shrink-0 bg-zinc-800"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold text-zinc-100 truncate">{m.title}</div>
+                        <div className="text-[10px] text-zinc-400">{m.year} · {m.studio}</div>
                       </div>
-                      <span className="font-mono">{r.score}</span>
+                      <span className="font-mono text-[10px] text-pink-400">#{idx + 1}</span>
                     </div>
                   ))}
                 </div>
@@ -533,12 +546,12 @@ export function MomoGuessrPage({
             </div>
           )}
 
-          {/* VISUAL CLUES MODE */}
+          {/* VISUAL CLUES (REAL SCREENSHOTS) */}
           {mode === 'visual' && (
             <div className="max-w-2xl mx-auto space-y-5">
               <div className="flex items-center justify-between">
                 <h2 className="font-[var(--font-pixel)] text-lg text-white">
-                  VISUAL · ROUND {visRound + 1}/3
+                  SCREENSHOT · ROUND {visRound + 1}/3
                 </h2>
                 <span className="px-2.5 py-1 rounded bg-[#ee4266]/20 text-[#ee4266] font-mono text-xs font-bold">
                   {visRound === 0 ? 'Easy' : visRound === 1 ? 'Medium' : 'Hard'} · {visMaxPts.toLocaleString()} pts
@@ -547,7 +560,6 @@ export function MomoGuessrPage({
 
               <MediaSceneCard entry={visEntry} variant={(visActiveTab as 0 | 1 | 2)} className="aspect-video w-full" />
 
-              {/* Progressive Clue Tabs */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                 {[0, 1, 2].map((idx) => {
                   const locked = idx > visUnlocked && !visResolved;
@@ -568,7 +580,7 @@ export function MomoGuessrPage({
                           : 'bg-[#212126] border-white/10 text-zinc-200 hover:border-white/30'
                       }`}
                     >
-                      {idx === 0 ? 'Frame 1 (Free)' : locked ? `Unlock Clue ${idx} (-2500)` : `Clue ${idx}`}
+                      {idx === 0 ? 'Shot 1 (Free)' : locked ? `Unlock Shot ${idx + 1} (-2500)` : `Shot ${idx + 1}`}
                     </button>
                   );
                 })}
@@ -582,15 +594,11 @@ export function MomoGuessrPage({
                 </button>
               </div>
 
-              {/* Active text clue */}
-              <div className="p-3.5 rounded-xl bg-[#212126] border border-white/10 text-sm text-zinc-200 space-y-2">
-                <div>{visEntry.visualClues[visActiveTab]}</div>
-                {(visUnlocked >= 3 || visResolved) && (
-                  <div className="font-mono text-amber-300 text-xs tracking-wider pt-2 border-t border-white/10">
-                    Mask: {maskTitleHangman(visEntry.title)}
-                  </div>
-                )}
-              </div>
+              {(visUnlocked >= 3 || visResolved) && (
+                <div className="p-3 rounded-xl bg-[#212126] border border-white/10 font-mono text-amber-300 text-xs tracking-wider">
+                  Mask: {maskTitleHangman(visEntry.title)}
+                </div>
+              )}
 
               {!visResolved ? (
                 <form
@@ -600,11 +608,7 @@ export function MomoGuessrPage({
                   }}
                   className="flex gap-2"
                 >
-                  <MediaAutocomplete
-                    value={visGuess}
-                    onChange={setVisGuess}
-                    onSelect={(v) => setVisGuess(v)}
-                  />
+                  <MediaAutocomplete value={visGuess} onChange={setVisGuess} onSelect={(v) => setVisGuess(v)} />
                   <button
                     type="submit"
                     className="px-5 py-2.5 rounded-lg bg-[#ee4266] hover:bg-[#d93659] text-white font-bold text-xs cursor-pointer"
@@ -614,12 +618,19 @@ export function MomoGuessrPage({
                 </form>
               ) : (
                 <div className={`p-4 rounded-xl border ${visResolved.correct ? 'bg-[#4ca16c]/15 border-[#4ca16c]' : 'bg-[#e62e2e]/15 border-[#e62e2e]'}`}>
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex items-center gap-4">
+                    <img
+                      src={visEntry.coverImage}
+                      referrerPolicy="no-referrer"
+                      alt={visEntry.title}
+                      className="w-16 h-22 rounded-lg object-cover shrink-0 border border-white/10"
+                    />
+                    <div className="flex-1 min-w-0">
                       <div className="font-bold text-base text-white">{visEntry.title}</div>
                       <div className="text-xs text-zinc-300">{visEntry.studio} · {visEntry.year} · ★ {visEntry.score}</div>
+                      <div className="text-xs text-zinc-400 mt-1">Your guess: {visResolved.guess}</div>
                     </div>
-                    <div className="font-mono font-bold text-lg">{visResolved.score.toLocaleString()} pts</div>
+                    <div className="font-mono font-bold text-lg shrink-0">{visResolved.score.toLocaleString()} pts</div>
                   </div>
                   <button
                     onClick={() => {
@@ -644,17 +655,24 @@ export function MomoGuessrPage({
             </div>
           )}
 
-          {/* CHARACTERS MODE */}
+          {/* CHARACTERS MODE (REAL PORTRAITS) */}
           {mode === 'characters' && (() => {
-            const entries = pack.characterRounds[charRound].map(getMediaById);
+            const slots = pack.characterRounds[charRound];
             const gradeRound = () => {
               let roundPts = 0;
-              entries.forEach((entry) => {
-                const inp = charInputs[entry.id] || { char: '', anime: '' };
-                if (normalizeText(inp.char) === normalizeText(entry.popularCharacter)) roundPts += 2000;
-                if ([entry.title, ...(entry.altTitles || [])].some((t) => normalizeText(t) === normalizeText(inp.anime))) {
-                  roundPts += 500;
-                }
+              slots.forEach((slot) => {
+                const key = `${slot.mediaId}-${slot.charIdx}`;
+                const entry = getMediaById(slot.mediaId);
+                const ch = entry.characters[slot.charIdx];
+                const inp = charInputs[key] || { char: '', anime: '' };
+                const charMatches = [ch.name, ...(ch.aliases || [])].some(
+                  (a) => normalizeText(a) === normalizeText(inp.char)
+                );
+                const animeMatches = [entry.title, ...(entry.altTitles || [])].some(
+                  (t) => normalizeText(t) === normalizeText(inp.anime)
+                );
+                if (charMatches) roundPts += 2000;
+                if (animeMatches) roundPts += 500;
               });
               setCharTotal((t) => t + roundPts);
               setCharGraded(true);
@@ -666,37 +684,44 @@ export function MomoGuessrPage({
                   <h2 className="font-[var(--font-pixel)] text-lg text-white">
                     CHARACTERS · ROUND {charRound + 1}/3
                   </h2>
-                  <span className="font-mono text-xs text-zinc-400">2,000 name + 500 title</span>
+                  <span className="font-mono text-xs text-zinc-400">2,000 name + 500 anime</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {entries.map((entry) => {
-                    const inp = charInputs[entry.id] || { char: '', anime: '' };
-                    const charOk = normalizeText(inp.char) === normalizeText(entry.popularCharacter);
-                    const animeOk = [entry.title, ...(entry.altTitles || [])].some((t) => normalizeText(t) === normalizeText(inp.anime));
+                  {slots.map((slot) => {
+                    const key = `${slot.mediaId}-${slot.charIdx}`;
+                    const entry = getMediaById(slot.mediaId);
+                    const ch = entry.characters[slot.charIdx];
+                    const inp = charInputs[key] || { char: '', anime: '' };
+                    const charOk = [ch.name, ...(ch.aliases || [])].some(
+                      (a) => normalizeText(a) === normalizeText(inp.char)
+                    );
+                    const animeOk = [entry.title, ...(entry.altTitles || [])].some(
+                      (t) => normalizeText(t) === normalizeText(inp.anime)
+                    );
                     return (
-                      <div key={entry.id} className="space-y-2">
-                        <CharacterPortraitCard entry={entry} />
+                      <div key={key} className="space-y-2">
+                        <CharacterPortraitCard entry={entry} characterIndex={slot.charIdx} />
                         {!charGraded ? (
                           <>
                             <MediaAutocomplete
                               value={inp.char}
                               placeholder="Character name..."
-                              items={MEDIA_DB.map((m) => m.popularCharacter)}
-                              onChange={(v) => setCharInputs((c) => ({ ...c, [entry.id]: { ...inp, char: v } }))}
-                              onSelect={(v) => setCharInputs((c) => ({ ...c, [entry.id]: { ...inp, char: v } }))}
+                              items={charList}
+                              onChange={(v) => setCharInputs((c) => ({ ...c, [key]: { ...inp, char: v } }))}
+                              onSelect={(v) => setCharInputs((c) => ({ ...c, [key]: { ...inp, char: v } }))}
                             />
                             <MediaAutocomplete
                               value={inp.anime}
-                              placeholder="Series title..."
-                              onChange={(v) => setCharInputs((c) => ({ ...c, [entry.id]: { ...inp, anime: v } }))}
-                              onSelect={(v) => setCharInputs((c) => ({ ...c, [entry.id]: { ...inp, anime: v } }))}
+                              placeholder="Anime title..."
+                              onChange={(v) => setCharInputs((c) => ({ ...c, [key]: { ...inp, anime: v } }))}
+                              onSelect={(v) => setCharInputs((c) => ({ ...c, [key]: { ...inp, anime: v } }))}
                             />
                           </>
                         ) : (
                           <div className="text-xs space-y-1 p-2.5 rounded-lg bg-[#212126] border border-white/10">
                             <div className={charOk ? 'text-[#4ca16c] font-bold' : 'text-rose-400'}>
-                              {charOk ? '✓' : '✗'} {entry.popularCharacter}
+                              {charOk ? '✓' : '✗'} {ch.name}
                             </div>
                             <div className={animeOk ? 'text-[#4ca16c]' : 'text-zinc-400'}>
                               {animeOk ? '✓' : '✗'} {entry.title}
@@ -761,7 +786,7 @@ export function MomoGuessrPage({
 
                 {opHintUnlocked || opResolved ? (
                   <div className="space-y-3 pt-3 border-t border-white/10">
-                    <MediaSceneCard entry={opEntry} variant={0} className="aspect-video w-full opacity-90" />
+                    <MediaSceneCard entry={opEntry} variant={0} className="aspect-video w-full" />
                     <div className="text-xs font-mono text-amber-300">
                       Artist hint: {opEntry.opArtist} · Year: {opEntry.year}
                     </div>
@@ -771,7 +796,7 @@ export function MomoGuessrPage({
                     onClick={() => setOpHintUnlocked(true)}
                     className="px-4 py-2 rounded-lg border border-white/15 bg-black/30 text-xs font-semibold hover:bg-black/50 cursor-pointer"
                   >
-                    Unlock Visual + Artist Hint (-2,500 pts)
+                    Unlock Screenshot + Artist Hint (-2,500 pts)
                   </button>
                 )}
               </div>
@@ -794,8 +819,18 @@ export function MomoGuessrPage({
                 </form>
               ) : (
                 <div className={`p-4 rounded-xl border ${opResolved.correct ? 'bg-[#4ca16c]/15 border-[#4ca16c]' : 'bg-[#e62e2e]/15 border-[#e62e2e]'}`}>
-                  <div className="font-bold text-white">{opEntry.title} — “{opEntry.opTitle}”</div>
-                  <div className="text-xs text-zinc-300 mt-0.5">{opEntry.opArtist} · {opResolved.score.toLocaleString()} pts</div>
+                  <div className="flex items-center gap-4">
+                    <img
+                      src={opEntry.coverImage}
+                      referrerPolicy="no-referrer"
+                      alt={opEntry.title}
+                      className="w-14 h-20 rounded-lg object-cover shrink-0 border border-white/10"
+                    />
+                    <div className="flex-1">
+                      <div className="font-bold text-white">{opEntry.title} — “{opEntry.opTitle}”</div>
+                      <div className="text-xs text-zinc-300 mt-0.5">{opEntry.opArtist} · {opResolved.score.toLocaleString()} pts</div>
+                    </div>
+                  </div>
                   <button
                     onClick={() => {
                       stopAudio();
@@ -819,7 +854,7 @@ export function MomoGuessrPage({
             </div>
           )}
 
-          {/* MOMODLE (ANIDLE) MODE */}
+          {/* MOMODLE */}
           {mode === 'momodle' && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -828,7 +863,7 @@ export function MomoGuessrPage({
                     {momodleUnlimited ? 'MOMODLE · UNLIMITED' : 'MOMODLE'}
                   </h2>
                   <div className="text-xs text-zinc-400">
-                    Guess {currentGuesses.length} / 12 · Green = exact/top match · Amber = partial
+                    Guess {currentGuesses.length} / 12 · Green = exact match · Amber = partial
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -864,7 +899,7 @@ export function MomoGuessrPage({
                     value={momodleGuessText}
                     onChange={setMomodleGuessText}
                     onSelect={(v) => setMomodleGuessText(v)}
-                    placeholder="Guess an anime, show, or movie..."
+                    placeholder="Guess one of your 10 anime..."
                     items={MEDIA_DB.filter((m) => !currentGuesses.includes(m.id)).map((m) => m.title)}
                   />
                   <button
@@ -877,7 +912,13 @@ export function MomoGuessrPage({
               )}
 
               {(momodleWon || momodleLost) && (
-                <div className={`p-4 rounded-xl border ${momodleWon ? 'bg-[#4ca16c]/15 border-[#4ca16c]' : 'bg-[#e62e2e]/15 border-[#e62e2e]'} flex items-center justify-between`}>
+                <div className={`p-4 rounded-xl border ${momodleWon ? 'bg-[#4ca16c]/15 border-[#4ca16c]' : 'bg-[#e62e2e]/15 border-[#e62e2e]'} flex items-center gap-4`}>
+                  <img
+                    src={targetEntry.coverImage}
+                    referrerPolicy="no-referrer"
+                    alt={targetEntry.title}
+                    className="w-14 h-20 rounded-lg object-cover shrink-0 border border-white/10"
+                  />
                   <div>
                     <div className="font-bold text-white flex items-center gap-2">
                       {momodleWon && <Trophy className="w-4 h-4 text-amber-400" />}
@@ -888,7 +929,6 @@ export function MomoGuessrPage({
                 </div>
               )}
 
-              {/* Live Summary Row */}
               {showSummary && currentGuesses.length > 0 && (
                 <div className="p-3 rounded-xl bg-[#212126] border border-white/10 text-xs flex flex-wrap gap-3">
                   <span>
@@ -903,13 +943,12 @@ export function MomoGuessrPage({
                       <span className="text-[#4ca16c] font-semibold">{matchedTags.join(', ')}</span>
                     </span>
                   )}
-                  {currentGuesses.length >= 6 && (
-                    <span className="text-amber-300">Hint: {targetEntry.popularCharacter}</span>
+                  {currentGuesses.length >= 4 && (
+                    <span className="text-amber-300">Hint: {targetEntry.characters[0].name}</span>
                   )}
                 </div>
               )}
 
-              {/* 7-column Comparison Table */}
               <div className="overflow-x-auto rounded-xl border border-white/10">
                 <table className="w-full min-w-[680px] text-xs text-center border-collapse">
                   <thead className="bg-[#1a1a1d] text-zinc-400 uppercase font-mono text-[10px]">
@@ -931,24 +970,31 @@ export function MomoGuessrPage({
                       const scoreOk = Math.abs(g.score - targetEntry.score) < 0.05;
                       const sharedGenres = g.genres.filter((x) => targetEntry.genres.includes(x));
                       const sharedTags = g.tags.filter((x) => targetEntry.tags.includes(x));
-
                       const cellColor = (exact: boolean, partial = false) =>
                         exact ? '#2f7a4d' : partial ? '#b58428' : '#7f1d1d';
 
                       return (
                         <tr key={g.id} className="font-medium text-white">
-                          <td className="p-2.5 text-left bg-[#212126] font-bold">{g.title}</td>
+                          <td className="p-2.5 text-left bg-[#212126] font-bold flex items-center gap-2">
+                            <img
+                              src={g.coverImage}
+                              referrerPolicy="no-referrer"
+                              alt=""
+                              className="w-6 h-8 rounded object-cover shrink-0"
+                            />
+                            <span>{g.title}</span>
+                          </td>
                           <td className="p-2.5 font-mono" style={{ background: cellColor(yearOk) }}>
                             {g.year} {!yearOk && (g.year < targetEntry.year ? '↑' : '↓')}
                           </td>
                           <td className="p-2.5" style={{ background: cellColor(studioOk) }}>{g.studio}</td>
                           <td className="p-2.5" style={{ background: cellColor(sourceOk) }}>{g.source}</td>
                           <td className="p-2.5 font-mono" style={{ background: cellColor(scoreOk) }}>
-                            {g.score.toFixed(2)} {!scoreOk && (g.score < targetEntry.score ? '↑' : '↓')}
+                            {g.score.toFixed(1)} {!scoreOk && (g.score < targetEntry.score ? '↑' : '↓')}
                           </td>
                           <td
                             className="p-2.5"
-                            style={{ background: cellColor(sharedGenres.length === targetEntry.genres.length, sharedGenres.length > 0) }}
+                            style={{ background: cellColor(sharedGenres.length === targetEntry.genres.length && g.genres.length === targetEntry.genres.length, sharedGenres.length > 0) }}
                           >
                             {g.genres.join(', ')}
                           </td>

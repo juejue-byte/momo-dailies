@@ -55,9 +55,22 @@ export function HubPage({ save, updateSave, setSave }: HubPageProps) {
   const muzztuneData = save.muzztune[muzztuneBoard.id];
   const muzztuneDone = Boolean(muzztuneData?.completed);
 
-  const makayllionDive = MAKAYLLION_DIVES[getDayIndex(MAKAYLLION_DIVES.length)];
-  const makayllionData = save.makayllion[makayllionDive.id];
-  const makayllionDone = Boolean(makayllionData?.completed);
+  const makayllionHistory = (() => {
+    try {
+      const raw = localStorage.getItem('ok:history');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as Record<string, { date: string; mode: string; score: number }>;
+      const dailyEntries = Object.values(parsed)
+        .filter((r) => r && r.mode === 'daily')
+        .sort((a, b) => b.date.localeCompare(a.date));
+      const todayKey = new Date().toISOString().slice(0, 10);
+      return dailyEntries.find((e) => e.date === todayKey) || dailyEntries[0] || null;
+    } catch {
+      return null;
+    }
+  })();
+  const makayllionDone = Boolean(makayllionHistory && makayllionHistory.score >= 0);
+  const makayllionDepth = (makayllionHistory?.score || 0) * 10;
 
   const momoguessrPack = MOMOGUESSR_PACKS[getDayIndex(MOMOGUESSR_PACKS.length)];
   const mgData = save.momoguessr[momoguessrPack.id];
@@ -118,26 +131,26 @@ export function HubPage({ save, updateSave, setSave }: HubPageProps) {
       inspiredBy: 'Krillion',
       desc: '7 prompts. Obvious picks stay shallow — deep cuts plunge down to -7,000m. One in a Makayllion!',
       statusText: makayllionDone
-        ? `-${(makayllionData?.totalDepth || 0).toLocaleString()}m · ${makayllionData?.totalScore || 0} pts`
-        : '7 prompts · 25s radar',
+        ? `-${makayllionDepth.toLocaleString()}m · ${makayllionHistory?.score || 0} pts`
+        : '67 categories · 25s radar',
       done: makayllionDone,
       accent: '#22d3ee',
       bgStyle: 'linear-gradient(180deg, #0b192c 0%, #06101f 100%)',
       icon: <Waves className="w-6 h-6" style={{ color: '#22d3ee' }} />,
-      tag: 'PIXEL · DEEP CUTS',
+      tag: 'OPENKRILLION · DEEP CUTS',
     },
     {
       id: 'momoguessr',
       route: '/momoguessr',
       name: 'MomoGuessr',
       inspiredBy: 'AniGuessr',
-      desc: 'Dark arcade guessing hub: Visual Clues, Characters, Opening Clips & Momodle comparison table.',
-      statusText: mgTotalScore > 0 ? `${mgTotalScore.toLocaleString()} pts today` : '4 sub-modes inside',
+      desc: 'Dark arcade guessing hub with real screenshots: Visual Clues, Characters, Opening Clips & Momodle.',
+      statusText: mgTotalScore > 0 ? `${mgTotalScore.toLocaleString()} pts today` : '10 anime · 4 sub-modes',
       done: mgDone,
       accent: '#ee4266',
       bgStyle: 'linear-gradient(135deg, #1f1419 0%, #16161a 60%, #24131c 100%)',
       icon: <Tv className="w-6 h-6" style={{ color: '#ee4266' }} />,
-      tag: 'ARCADE · MEDIA',
+      tag: 'ARCADE · ANIME',
     },
   ];
 
@@ -146,7 +159,7 @@ export function HubPage({ save, updateSave, setSave }: HubPageProps) {
       `💜 ${COUPLE_PROFILE.hubTitle} (${getTodayLabel()})`,
       `${momorbsDone ? '✅' : '⬜'} Daily Momorbs: ${momorbsTotalOrbs.toFixed(1)}/6 orbs`,
       `${muzztuneDone ? '✅' : '⬜'} Muzztune: ${muzztuneDone ? formatTimeMMSS(muzztuneData?.elapsedSeconds || 0) : 'not played'}`,
-      `${makayllionDone ? '✅' : '⬜'} Makayllion: ${makayllionDone ? `-${makayllionData?.totalDepth}m (${makayllionData?.totalScore} pts)` : 'not played'}`,
+      `${makayllionDone ? '✅' : '⬜'} Makayllion: ${makayllionDone ? `-${makayllionDepth}m (${makayllionHistory?.score} pts)` : 'not played'}`,
       `${mgDone ? '✅' : '⬜'} MomoGuessr: ${mgTotalScore.toLocaleString()} pts`,
       '',
       window.location.href.split('#')[0],

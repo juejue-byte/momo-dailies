@@ -508,6 +508,7 @@ export function MomorbsPage({
                         recordCorrect(activePuzzle, item.id);
                         flashFeedback('Nice! Orb filling up!', true);
                       } else {
+                        setDrafts((d) => ({ ...d, [item.id]: '' }));
                         recordWrong(activePuzzle, `${item.initials}: "${draft.trim()}"`);
                         flashFeedback('Not quite — lost 1 heart', false);
                       }
