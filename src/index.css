@@ -3,6 +3,8 @@
 @theme {
   --font-outfit: 'Outfit', system-ui, sans-serif;
   --font-inter: 'Inter', system-ui, sans-serif;
+  --font-ibm: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-space-mono: 'Space Mono', ui-monospace, monospace;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --font-pixel: 'Silkscreen', 'JetBrains Mono', monospace;
 }
@@ -21,12 +23,114 @@ body,
 
 body {
   font-family: var(--font-inter);
-  background: #141318;
-  color: #f4f4f5;
+  background: #18191c;
+  color: #f2f2f2;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Vinyl spin */
+/* dles.aukspot.com faithful theme tokens */
+.dles-dark {
+  --dles-page: #18191c;
+  --dles-bg: #212328;
+  --dles-card-a: #2c2e33;
+  --dles-card-b: #212226;
+  --dles-card-c: #1b1d1f;
+  --dles-text: #f2f2f2;
+  --dles-text-soft: #d2d2d2;
+  --dles-text-softer: #c2c2c2;
+  --dles-underline: hsla(0, 0%, 95%, 0.5);
+  --dles-border: #f2f2f2;
+  --dles-neutral-soft: #595d66;
+  --dles-link: #99ccff;
+  --dles-check: hsl(141.9, 69.2%, 58%);
+  --dles-popup-header: #1e3a8a;
+  --dles-play: #183826;
+  --dles-random: hsl(15, 79.1%, 33.7%);
+  --dles-random-text: #ffffff;
+  --dles-active-tab: #2c2e33;
+  --dles-subbar: #1b1d1f;
+  --dles-rainbow: repeating-linear-gradient(
+    60deg,
+    hsla(0, 90%, 30%, 0.9) 0 18px,
+    hsla(72, 90%, 30%, 0.9) 18px 36px,
+    hsla(144, 90%, 30%, 0.9) 36px 54px,
+    hsla(216, 90%, 30%, 0.9) 54px 72px,
+    hsla(288, 90%, 30%, 0.9) 72px 90px
+  );
+  --dles-header-alpha: 0.45;
+  --dles-header-light: 50%;
+}
+
+.dles-light {
+  --dles-page: #dcdcdc;
+  --dles-bg: #ededed;
+  --dles-card-a: #d9d9d9;
+  --dles-card-b: #e7e7e7;
+  --dles-card-c: #f3f3f3;
+  --dles-text: #223344;
+  --dles-text-soft: #445566;
+  --dles-text-softer: #556677;
+  --dles-underline: hsla(210, 17%, 30%, 0.35);
+  --dles-border: #223344;
+  --dles-neutral-soft: #cdcdcd;
+  --dles-link: #0003c2;
+  --dles-check: hsl(142.4, 71.8%, 29.2%);
+  --dles-popup-header: #bfdbfe;
+  --dles-play: #bbf7d0;
+  --dles-random: hsl(30.7, 97.2%, 72.4%);
+  --dles-random-text: #223344;
+  --dles-active-tab: #ffffff;
+  --dles-subbar: #ffffff;
+  --dles-rainbow: repeating-linear-gradient(
+    60deg,
+    hsla(0, 90%, 70%, 0.8) 0 18px,
+    hsla(72, 90%, 70%, 0.8) 18px 36px,
+    hsla(144, 90%, 70%, 0.8) 36px 54px,
+    hsla(216, 90%, 70%, 0.8) 54px 72px,
+    hsla(288, 90%, 70%, 0.8) 72px 90px
+  );
+  --dles-header-alpha: 0.45;
+  --dles-header-light: 50%;
+}
+
+.dles-root {
+  font-family: var(--font-ibm);
+  letter-spacing: -0.025em;
+  background-color: var(--dles-page);
+  color: var(--dles-text);
+}
+
+.dles-row:nth-child(odd) {
+  background-color: var(--dles-card-b);
+}
+.dles-row:nth-child(even) {
+  background-color: var(--dles-card-a);
+}
+.dles-light .dles-row:nth-child(odd) {
+  background-color: var(--dles-card-c);
+}
+.dles-light .dles-row:nth-child(even) {
+  background-color: var(--dles-card-b);
+}
+
+.dles-link-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--dles-underline);
+  text-underline-offset: 2px;
+  transition: color 0.2s, text-decoration-color 0.2s;
+}
+.dles-link-name:hover {
+  color: var(--dles-text-soft);
+  text-decoration-color: var(--dles-text-soft);
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Vinyl spin for Muzztune */
 @keyframes vinyl-spin {
   from {
     transform: rotate(0deg);
@@ -42,81 +146,6 @@ body {
 
 .vinyl-paused {
   animation-play-state: paused;
-}
-
-/* Subtle CRT scanline overlay for Makayllion */
-.crt-scanlines {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0) 0px,
-    rgba(255, 255, 255, 0) 2px,
-    rgba(0, 0, 0, 0.16) 2px,
-    rgba(0, 0, 0, 0.16) 4px
-  );
-}
-
-/* Pixel chamfered card for Makayllion */
-.pixel-box {
-  clip-path: polygon(
-    0 6px, 6px 6px, 6px 0,
-    calc(100% - 6px) 0, calc(100% - 6px) 6px, 100% 6px,
-    100% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) 100%,
-    6px 100%, 6px calc(100% - 6px), 0 calc(100% - 6px)
-  );
-}
-
-.pixel-btn {
-  clip-path: polygon(
-    0 4px, 4px 4px, 4px 0,
-    calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
-    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
-    4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)
-  );
-}
-
-/* Bobbing boat animation */
-@keyframes boat-bob {
-  0%, 100% {
-    transform: translateY(0px) rotate(-1deg);
-  }
-  50% {
-    transform: translateY(-5px) rotate(1.2deg);
-  }
-}
-
-.boat-bob {
-  animation: boat-bob 3.6s ease-in-out infinite;
-}
-
-@keyframes float-krill {
-  0%, 100% {
-    transform: translateY(0px) rotate(-3deg);
-  }
-  50% {
-    transform: translateY(-8px) rotate(3deg);
-  }
-}
-
-.float-krill {
-  animation: float-krill 2.8s ease-in-out infinite;
-}
-
-@keyframes cloud-drift {
-  from {
-    transform: translateX(-10vw);
-  }
-  to {
-    transform: translateX(110vw);
-  }
-}
-
-.cloud-drift-1 {
-  animation: cloud-drift 48s linear infinite;
-}
-
-.cloud-drift-2 {
-  animation: cloud-drift 68s linear infinite;
-  animation-delay: -24s;
 }
 
 @keyframes shake-x {
@@ -150,32 +179,4 @@ body {
 
 .snow-flake {
   animation: snow-fall linear infinite;
-}
-
-@keyframes fish-swim {
-  from {
-    transform: translateX(-12vw);
-  }
-  to {
-    transform: translateX(112vw);
-  }
-}
-
-.fish-swim {
-  animation: fish-swim linear infinite;
-}
-
-@keyframes plunge-in {
-  from {
-    transform: translateY(-48px);
-    opacity: 0.3;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.plunge-in {
-  animation: plunge-in 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }

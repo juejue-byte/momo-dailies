@@ -376,17 +376,8 @@ export function MuzztunePage({
             })}
           </div>
 
-          <div className="flex items-center justify-center gap-3 mt-1">
-            <img
-              src="./images/couple/vinyl-art.webp"
-              alt="Muzztune city-pop cover art"
-              className="w-12 h-12 rounded-xl object-cover shadow-md border border-zinc-300"
-            />
-            <div className="text-left">
-              <h1 className="font-[var(--font-outfit)] text-2xl font-extrabold leading-tight">Muzztune</h1>
-              <p className="text-xs text-zinc-600">a music crossword — inspired by Crosstune</p>
-            </div>
-          </div>
+          <h1 className="font-[var(--font-outfit)] text-2xl font-extrabold">Muzztune</h1>
+          <p className="text-sm text-zinc-600 mt-1">a music crossword — inspired by Crosstune</p>
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {MUZZTUNE_BOARDS.map((b, idx) => (
@@ -582,13 +573,14 @@ export function MuzztunePage({
               <circle cx="100" cy="100" r="54" fill="none" stroke="rgba(0,0,0,0.16)" strokeWidth="1" />
               <circle cx="100" cy="100" r="41" fill="#18181b" stroke="#fff" strokeWidth="2" />
               <image
-                href="./images/couple/vinyl-art.webp"
+                href="./images/pixel/couple-vinyl-label.svg"
                 x="61"
                 y="61"
                 width="78"
                 height="78"
                 preserveAspectRatio="xMidYMid slice"
                 clipPath="url(#vinyl-center-clip)"
+                style={{ imageRendering: 'pixelated' }}
               />
               <circle cx="100" cy="100" r="6" fill="#e4e4e7" stroke="#18181b" strokeWidth="1.5" />
             </svg>

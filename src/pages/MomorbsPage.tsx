@@ -373,29 +373,15 @@ export function MomorbsPage({
 
         {/* Home Feed (4 color-bar puzzle rows) */}
         {!activePuzzle && (
-          <main className="mt-4 space-y-6">
-            <div className="flex items-center justify-center gap-3">
-              <img
-                src="./images/couple/momorbs-chibi.webp"
-                alt="Chibi couple holding glowing orbs"
-                className="w-24 h-24 object-contain rounded-2xl bg-white p-1 shadow-sm border border-zinc-200/80"
-              />
-              <div className="text-left max-w-[260px]">
-                <div className="text-sm font-bold">Collect 6 orbs to win the day!</div>
-                <div className={`text-xs mt-0.5 ${mutedClass}`}>
-                  Pick any mix of the 4 puzzles below — 3 hearts per puzzle.
-                </div>
-              </div>
-            </div>
-
+          <main className="mt-6 space-y-6">
             {totalOrbs >= 6 && (
               <div className={`p-4 rounded-2xl border ${borderClass} flex items-center justify-between gap-3`}
                 style={{ background: dark ? '#1a241b' : '#f0fdf4' }}>
                 <div className="flex items-center gap-3">
                   <img
-                    src="./images/couple/momorbs-chibi.webp"
-                    alt="Celebration"
-                    className="w-11 h-11 rounded-xl bg-white object-contain border border-emerald-200"
+                    src="./images/pixel/couple-duo.svg"
+                    alt="Pixel duo celebration"
+                    className="w-9 h-9 pixelated shrink-0"
                   />
                   <div>
                     <div className="font-bold text-sm flex items-center gap-1.5">

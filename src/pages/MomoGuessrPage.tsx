@@ -374,9 +374,9 @@ export function MomoGuessrPage({
             className="text-left cursor-pointer flex items-center gap-3"
           >
             <img
-              src="./images/couple/arcade-avatar.webp"
-              alt="Momo & you arcade avatar"
-              className="w-12 h-12 rounded-full object-cover border-2 border-[#ee4266] shadow-[0_0_16px_rgba(238,66,102,0.45)] shrink-0"
+              src="./images/pixel/couple-duo.svg"
+              alt="Momo & you pixel duo"
+              className="w-11 h-11 pixelated shrink-0"
             />
             <div>
               <div className="font-[var(--font-pixel)] text-lg text-[#ee4266] tracking-wider leading-tight">

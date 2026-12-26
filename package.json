@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build && touch docs/.nojekyll",
     "preview": "vite preview",
+    "gen:pixel": "node scripts/generate-pixel-art.mjs",
     "verify:crosswords": "node scripts/verify-crosswords.mjs",
     "typecheck": "tsc --noEmit"
   },

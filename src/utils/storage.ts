@@ -47,6 +47,8 @@ export interface MomoGuessrPackSave {
 
 export interface AppSettings {
   darkMode: boolean;
+  hubTheme: 'dark' | 'light';
+  showPixelBoat: boolean;
   soundEnabled: boolean;
   skipFilled: boolean;
   showTimer: boolean;
@@ -58,6 +60,8 @@ export interface AppSettings {
 export interface SaveState {
   version: number;
   favorites: Record<string, boolean>;
+  favoritesOrder: string[];
+  playedToday: Record<string, string>; // gameId -> YYYY-MM-DD
   momorbs: Record<string, Record<string, MomorbsPuzzleSave>>;
   muzztune: Record<string, MuzztuneBoardSave>;
   makayllion: Record<string, MakayllionDiveSave>;
@@ -74,14 +78,13 @@ export interface SaveState {
 
 const STORAGE_KEY = 'momo-dailies-save-v1';
 
+import { DEFAULT_FAVORITES_ORDER } from '../data/directoryData';
+
 export const DEFAULT_SAVE: SaveState = {
-  version: 1,
-  favorites: {
-    momorbs: true,
-    muzztune: true,
-    makayllion: true,
-    momoguessr: true,
-  },
+  version: 2,
+  favorites: Object.fromEntries(DEFAULT_FAVORITES_ORDER.map((id) => [id, true])),
+  favoritesOrder: [...DEFAULT_FAVORITES_ORDER],
+  playedToday: {},
   momorbs: {},
   muzztune: {},
   makayllion: {},
@@ -95,6 +98,8 @@ export const DEFAULT_SAVE: SaveState = {
   },
   settings: {
     darkMode: false,
+    hubTheme: 'dark',
+    showPixelBoat: true,
     soundEnabled: true,
     skipFilled: true,
     showTimer: true,
@@ -109,9 +114,13 @@ export function loadSave(): SaveState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_SAVE);
     const parsed = JSON.parse(raw) as Partial<SaveState>;
+    const hasV2 = (parsed.version || 1) >= 2 && Array.isArray(parsed.favoritesOrder) && parsed.favoritesOrder.length > 0;
     return {
       ...structuredClone(DEFAULT_SAVE),
       ...parsed,
+      version: 2,
+      favoritesOrder: hasV2 ? parsed.favoritesOrder! : [...DEFAULT_FAVORITES_ORDER],
+      playedToday: parsed.playedToday || {},
       settings: {
         ...DEFAULT_SAVE.settings,
         ...(parsed.settings || {}),
@@ -120,10 +129,9 @@ export function loadSave(): SaveState {
         ...DEFAULT_SAVE.streaks,
         ...(parsed.streaks || {}),
       },
-      favorites: {
-        ...DEFAULT_SAVE.favorites,
-        ...(parsed.favorites || {}),
-      },
+      favorites: hasV2
+        ? { ...(parsed.favorites || {}) }
+        : { ...DEFAULT_SAVE.favorites, ...(parsed.favorites || {}) },
     };
   } catch {
     return structuredClone(DEFAULT_SAVE);
