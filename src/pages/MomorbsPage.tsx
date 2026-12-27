@@ -164,7 +164,7 @@ export function MomorbsPage({
   save: SaveState;
   updateSave: (updater: (prev: SaveState) => SaveState) => void;
 }) {
-  const [packIdx, setPackIdx] = useState(() => getDayIndex(MOMORBS_PACKS.length));
+  const [packIdx, setPackIdx] = useState(0);
   const [activePuzzleId, setActivePuzzleId] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [showShare, setShowShare] = useState(false);

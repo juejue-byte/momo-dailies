@@ -51,22 +51,23 @@ export const ALL_DLES: DleItem[] = [
     internalRoute: '/muzztune',
     isCustom: true,
   },
-  {
-    id: 'makayllion',
-    name: 'Makayllion',
-    category: 'Custom',
-    desc: 'OpenKrillion-powered ocean dive with JoJo, Naruto, Soul Eater & romance anime prompts.',
-    internalRoute: '/makayllion',
-    isCustom: true,
-  },
-  {
-    id: 'momoguessr',
-    name: 'MomoGuessr',
-    category: 'Custom',
-    desc: 'Daily anime guessing hub with real screenshots from your 10 watched shows.',
-    internalRoute: '/momoguessr',
-    isCustom: true,
-  },
+  // Hidden for now — uncomment to bring back anytime
+  // {
+  //   id: 'makayllion',
+  //   name: 'Makayllion',
+  //   category: 'Custom',
+  //   desc: 'OpenKrillion-powered ocean dive with JoJo, Naruto, Soul Eater & romance anime prompts.',
+  //   internalRoute: '/makayllion',
+  //   isCustom: true,
+  // },
+  // {
+  //   id: 'momoguessr',
+  //   name: 'MomoGuessr',
+  //   category: 'Custom',
+  //   desc: 'Daily anime guessing hub with real screenshots from your 10 watched shows.',
+  //   internalRoute: '/momoguessr',
+  //   isCustom: true,
+  // },
 
   // User's exact 28 favorite games from dles.aukspot.com screenshot
   {
@@ -271,8 +272,8 @@ export const ALL_DLES: DleItem[] = [
 export const DEFAULT_FAVORITES_ORDER: string[] = [
   'momorbs',
   'muzztune',
-  'makayllion',
-  'momoguessr',
+  // 'makayllion',
+  // 'momoguessr',
   'scrandle',
   'daily-orbs',
   'daily-dozen-trivia',

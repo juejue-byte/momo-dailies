@@ -114,12 +114,22 @@ export function loadSave(): SaveState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return structuredClone(DEFAULT_SAVE);
     const parsed = JSON.parse(raw) as Partial<SaveState>;
+    const validIds = new Set(DEFAULT_FAVORITES_ORDER);
     const hasV2 = (parsed.version || 1) >= 2 && Array.isArray(parsed.favoritesOrder) && parsed.favoritesOrder.length > 0;
+    const rawOrder = hasV2 ? parsed.favoritesOrder! : [...DEFAULT_FAVORITES_ORDER];
+    const cleanOrder = rawOrder.filter((id) => validIds.has(id));
+    const rawFavs = hasV2
+      ? { ...(parsed.favorites || {}) }
+      : { ...DEFAULT_SAVE.favorites, ...(parsed.favorites || {}) };
+    const cleanFavs: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(rawFavs)) {
+      if (v && validIds.has(k)) cleanFavs[k] = true;
+    }
     return {
       ...structuredClone(DEFAULT_SAVE),
       ...parsed,
       version: 2,
-      favoritesOrder: hasV2 ? parsed.favoritesOrder! : [...DEFAULT_FAVORITES_ORDER],
+      favoritesOrder: cleanOrder,
       playedToday: parsed.playedToday || {},
       settings: {
         ...DEFAULT_SAVE.settings,
@@ -129,9 +139,7 @@ export function loadSave(): SaveState {
         ...DEFAULT_SAVE.streaks,
         ...(parsed.streaks || {}),
       },
-      favorites: hasV2
-        ? { ...(parsed.favorites || {}) }
-        : { ...DEFAULT_SAVE.favorites, ...(parsed.favorites || {}) },
+      favorites: cleanFavs,
     };
   } catch {
     return structuredClone(DEFAULT_SAVE);

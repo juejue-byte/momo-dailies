@@ -373,7 +373,7 @@ export function HubPage({ save, updateSave, setSave }: HubPageProps) {
             <span>{cat.label}</span>
           </h2>
           {cat.rainbow && (
-            <span className="text-[11px] font-mono text-white/90">4</span>
+            <span className="text-[11px] font-mono text-white/90">{items.length}</span>
           )}
         </div>
         <div>{items.map((item) => renderRow(item))}</div>
@@ -766,7 +766,7 @@ export function HubPage({ save, updateSave, setSave }: HubPageProps) {
         <section className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3">
           <div>
             <div className="text-[1.125rem] font-medium leading-snug">
-              4 custom games + 28 favorites.
+              {byCat('Custom').length} custom games + {ALL_DLES.length - byCat('Custom').length} favorites.
             </div>
             <div className="text-[0.8125rem]" style={{ color: 'var(--dles-text-soft)' }}>
               {playedCount} / {ALL_DLES.length} played today · resets in{' '}
@@ -988,18 +988,6 @@ export function HubPage({ save, updateSave, setSave }: HubPageProps) {
                     dles.aukspot.com
                   </a>
                 </li>
-                <li>
-                  Makayllion from{' '}
-                  <a
-                    href="https://github.com/mgiv/openkrillion-static"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline decoration-white/30 hover:decoration-white"
-                  >
-                    openkrillion-static
-                  </a>{' '}
-                  (MIT)
-                </li>
               </ul>
             </div>
             <div>
@@ -1026,7 +1014,7 @@ export function HubPage({ save, updateSave, setSave }: HubPageProps) {
           </div>
 
           <div className="border-t border-[#52525b] pt-3 flex flex-wrap items-center justify-between gap-2 text-zinc-400">
-            <span>THE MOMO DLES — 4 custom games + 28 favorites</span>
+            <span>THE MOMO DLES — {byCat('Custom').length} custom games + {ALL_DLES.length - byCat('Custom').length} favorites</span>
             <span>Programmatic SVG pixel sprites · GitHub Pages</span>
           </div>
         </div>
